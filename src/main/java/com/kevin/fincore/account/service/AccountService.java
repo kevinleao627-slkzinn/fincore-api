@@ -1,6 +1,9 @@
 package com.kevin.fincore.account.service;
 
+import com.kevin.fincore.account.dto.AccountResponse;
+import com.kevin.fincore.account.dto.DepositRequest;
 import com.kevin.fincore.account.entity.Account;
+import com.kevin.fincore.account.entity.AccountStatus;
 import com.kevin.fincore.account.repository.AccountRepository;
 import com.kevin.fincore.user.entity.User;
 import com.kevin.fincore.user.repository.UserRepository;
@@ -48,6 +51,49 @@ public class AccountService { // Responsavel por criar e listar contas de usuár
         return accountRepository
             .findByIdAndUserId(accountId, userId)
             .orElseThrow(AccountNotFoundException::new);
+}
+   
+    @Transactional
+    public AccountResponse deposit(
+        UUID accountId,
+        UUID userId,
+        DepositRequest request) {
+
+    // Localiza e bloqueia a conta.
+        Account account = accountRepository
+            .findByIdWithLock(accountId)
+            .orElseThrow(AccountNotFoundException::new);
+
+    // Verifica se a conta pertence ao usuário.
+        if (!account.getUser().getId().equals(userId)) {
+            throw new AccountNotFoundException();
+        }
+
+    // Verifica se a conta está ativa.
+        if (account.getStatus() != AccountStatus.ACTIVE) {
+            throw new IllegalArgumentException(
+               "Não é possível depositar em uma conta inativa."
+         );
+         }
+
+    // Verifica se a requisição existe.
+        if (request == null) {
+            throw new IllegalArgumentException(
+              "Os dados do depósito são obrigatórios."
+         );
+        }
+
+    // Valida o valor.
+        if (request.amount() == null || request.amount().signum() <= 0) {
+             throw new IllegalArgumentException(
+                "O valor do depósito deve ser maior que zero."
+            );
+     }
+
+    // Adiciona o valor ao saldo.
+        account.credit(request.amount());
+
+        return AccountResponse.fromEntity(account);
 }
 }
 
