@@ -11,5 +11,12 @@ public interface TransactionRepository extends JpaRepository<Transaction, UUID> 
     List<Transaction> findAllBySourceAccountId(UUID accountId);
 
     List<Transaction> findAllByDestinationAccountId(UUID accountId);
+
+
+    List<Transaction> findAllBySourceAccountIdOrDestinationAccountIdOrderByCreatedAtDesc(
+        UUID sourceAccountId,
+        UUID destinationAccountId
+    );
+
 }
 

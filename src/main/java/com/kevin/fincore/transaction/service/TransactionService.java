@@ -8,11 +8,13 @@ import com.kevin.fincore.transaction.dto.TransactionResponse;
 import com.kevin.fincore.transaction.entity.Transaction;
 import com.kevin.fincore.transaction.entity.TransactionStatus;
 import com.kevin.fincore.transaction.repository.TransactionRepository;
+import com.kevin.fincore.account.exception.AccountNotFoundException;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.UUID;
+import java.util.List;
 
 @Service
 public class TransactionService {
@@ -112,5 +114,27 @@ public class TransactionService {
 
         return TransactionResponse.fromEntity(savedTransaction);
     }
-}
 
+    @Transactional(readOnly = true)
+    public List<TransactionResponse> getAccountTransactions(
+        UUID accountId,
+        UUID userId) {
+
+    // Verifica se a conta pertence ao usuário autenticado.
+        accountRepository
+            .findByIdAndUserId(accountId, userId)
+            .orElseThrow(AccountNotFoundException::new);
+
+    // Busca as transações enviadas e recebidas.
+        List<Transaction> transactions = transactionRepository
+                .findAllBySourceAccountIdOrDestinationAccountIdOrderByCreatedAtDesc(
+                        accountId,
+                     accountId
+            );
+
+    // Converte as entidades para DTOs.
+        return transactions.stream()
+                .map(TransactionResponse::fromEntity)
+                .toList();
+    }
+}
