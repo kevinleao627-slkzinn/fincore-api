@@ -13,6 +13,7 @@ import org.springframework.http.converter.HttpMessageNotReadableException; //Ide
 import org.springframework.web.bind.MethodArgumentNotValidException; //Identificar problemas de validação de argumentos em métodos de manipuladores de requisição
 import org.springframework.web.bind.annotation.ExceptionHandler; //Associar um método ao tratamento de uma exceção.
 import org.springframework.web.bind.annotation.RestControllerAdvice; //	Centralizar o tratamento de exceções dos Controllers
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 import java.time.LocalDateTime; //Registrar data e hora.
 import java.util.LinkedHashMap; // Organizar os dados da resposta em uma estrutura de mapa que mantém a ordem de inserção dos elementos.
@@ -24,6 +25,29 @@ public class GlobalExceptionHandler {
     private static final Logger log =
             LoggerFactory.getLogger(GlobalExceptionHandler.class); // Cria um logger específico permitindo registrar mensagens de log relacionadas ao tratamento de exceções.
 
+@ExceptionHandler(BusinessRuleException.class)
+    public ResponseEntity<Map<String, Object>> handleBusinessRule(
+            BusinessRuleException exception,
+            HttpServletRequest request) {
+
+        return buildResponse(
+                HttpStatus.UNPROCESSABLE_CONTENT,
+                exception.getMessage(),
+                request.getRequestURI()
+        );
+    }
+
+@ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ResponseEntity<Map<String, Object>> handleTypeMismatch(
+            MethodArgumentTypeMismatchException exception,
+            HttpServletRequest request) {
+
+        return buildResponse(
+                HttpStatus.BAD_REQUEST,
+                "O parâmetro '" + exception.getName() + "' possui valor inválido.",
+                request.getRequestURI()
+        );
+    }
     @ExceptionHandler(EmailRegisteredException.class) // Tratamento do email duplicado
     public ResponseEntity<Map<String, Object>> handleEmailAlreadyRegistered(
             EmailRegisteredException exception,
