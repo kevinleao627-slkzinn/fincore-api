@@ -134,7 +134,8 @@ public class TransactionService {
 
     // Converte as entidades para DTOs.
         return transactions.stream()
-                .map(TransactionResponse::fromEntity)
-                .toList();
+            .map(transaction ->
+                TransactionResponse.fromEntity(transaction, accountId))
+            .toList();
     }
 }
