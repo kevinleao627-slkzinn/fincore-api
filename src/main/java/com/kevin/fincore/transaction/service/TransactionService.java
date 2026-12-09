@@ -15,6 +15,8 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
+import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.UUID;
 
 @Service
@@ -120,15 +122,25 @@ public class TransactionService {
     public Page<TransactionResponse> getAccountTransactions(
         UUID accountId,
         UUID userId,
+        LocalDate startDate,
+        LocalDate endDate,
         Pageable pageable) {
 
         accountRepository
             .findByIdAndUserId(accountId, userId)
             .orElseThrow(AccountNotFoundException::new);
 
+    // Sem data informada, usa um intervalo bem amplo.
+        LocalDateTime start = (startDate != null ? startDate : LocalDate.of(1970, 1, 1))
+            .atStartOfDay();
+
+    // Soma um dia para incluir todo o dia final.
+        LocalDateTime end = (endDate != null ? endDate : LocalDate.of(2999, 12, 31))
+            .plusDays(1)
+            .atStartOfDay();
+
         return transactionRepository
-            .findAllBySourceAccountIdOrDestinationAccountIdOrderByCreatedAtDesc(
-                    accountId, accountId, pageable)
+            .findStatement(accountId, start, end, pageable)
             .map(transaction ->
                     TransactionResponse.fromEntity(transaction, accountId));
 }

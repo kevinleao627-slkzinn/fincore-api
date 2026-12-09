@@ -11,15 +11,17 @@ import jakarta.validation.Valid;
 
 import org.springframework.data.domain.PageRequest; // Importa a classe PageRequest para criar objetos Pageable com parâmetros de página e tamanho.
 import org.springframework.data.web.PagedModel; // Importa a classe PagedModel para encapsular respostas paginadas, incluindo metadados de paginação e links de navegação.
+import org.springframework.format.annotation.DateTimeFormat; // Importa a anotação DateTimeFormat para formatar parâmetros de data na solicitação HTTP, permitindo que datas sejam passadas como strings e convertidas para objetos LocalDate.
 import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
+import org.springframework.http.ResponseEntity; // Importa a classe ResponseEntity para construir respostas HTTP com status e corpo personalizados.
 import org.springframework.security.core.annotation.AuthenticationPrincipal; // Importa a anotação AuthenticationPrincipal para injetar o principal autenticado (usuário) no método do controlador.
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*; // Importa as anotações do Spring Web para definir controladores REST, mapeamento de URLs e manipulação de solicitações HTTP.
 import org.springframework.data.domain.Pageable; // Importa a interface Pageable para representar informações de paginação, como número da página e tamanho da página.
 
-import java.util.List;
-import java.util.UUID;
+import java.time.LocalDate; // Importa a classe LocalDate para representar datas sem informações de hora, útil para filtrar transações por data.
+import java.util.List; // Importa a classe List para trabalhar com coleções de objetos, como listas de contas ou transações.
+import java.util.UUID; // Importa a classe UUID para representar identificadores únicos universais, usados para identificar contas e transações de forma única.
 
 @RestController
 @RequestMapping("/api/accounts")
@@ -84,20 +86,30 @@ public class AccountController { // Controlador para gerenciar contas e transaç
         return ResponseEntity.ok(response);
     }
     // Endpoint para obter transações de uma conta específica
-    @GetMapping("/{id}/transactions")
-    public ResponseEntity<PagedModel<TransactionResponse>> getAccountTransactions(
-        @PathVariable UUID id,
-        @RequestParam(defaultValue = "0") int page, // Página inicial (0-based)
-        @RequestParam(defaultValue = "10") int size, // Tamanho da página (número de transações por página)
-        @AuthenticationPrincipal Jwt jwt) {
+        @GetMapping("/{id}/transactions")
+        public ResponseEntity<PagedModel<TransactionResponse>> getAccountTransactions( // Retorna uma lista paginada de transações para uma conta específica, filtrando por período de datas, se fornecido.
+            @PathVariable UUID id,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size,
+            @RequestParam(required = false)
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate startDate,
+            @RequestParam(required = false)
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate endDate,
+            @AuthenticationPrincipal Jwt jwt) {
 
-        UUID userId = UUID.fromString(jwt.getSubject());
+        // Rejeita período invertido.
+            if (startDate != null && endDate != null && startDate.isAfter(endDate)) {
+            return ResponseEntity.badRequest().build();
+            }
 
-        Pageable pageable = PageRequest.of( // Garante que os parâmetros de página e tamanho estejam dentro dos limites válidos.
-            Math.max(page, 0),
-            Math.min(Math.max(size, 1), 100));
+        UUID userId = UUID.fromString(jwt.getSubject()); // Obtém o ID do usuário autenticado a partir do token JWT.
 
-        return ResponseEntity.ok(new PagedModel<>( // Retorna uma resposta paginada com as transações da conta.
-            transactionService.getAccountTransactions(id, userId, pageable)));
-}
+        Pageable pageable = PageRequest.of( // Cria um objeto Pageable com base nos parâmetros de página e tamanho fornecidos na solicitação, garantindo que os valores estejam dentro dos limites aceitáveis.
+                Math.max(page, 0),
+                Math.min(Math.max(size, 1), 100));
+
+        return ResponseEntity.ok(new PagedModel<>( // Retorna uma resposta paginada contendo as transações da conta especificada, encapsuladas em um PagedModel que inclui metadados de paginação e links de navegação.
+                transactionService.getAccountTransactions(
+                        id, userId, startDate, endDate, pageable)));
+    }
 }
