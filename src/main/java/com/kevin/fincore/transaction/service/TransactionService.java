@@ -12,9 +12,10 @@ import com.kevin.fincore.account.exception.AccountNotFoundException;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 
 import java.util.UUID;
-import java.util.List;
 
 @Service
 public class TransactionService {
@@ -116,26 +117,19 @@ public class TransactionService {
     }
 
     @Transactional(readOnly = true)
-    public List<TransactionResponse> getAccountTransactions(
+    public Page<TransactionResponse> getAccountTransactions(
         UUID accountId,
-        UUID userId) {
+        UUID userId,
+        Pageable pageable) {
 
-    // Verifica se a conta pertence ao usuário autenticado.
         accountRepository
             .findByIdAndUserId(accountId, userId)
             .orElseThrow(AccountNotFoundException::new);
 
-    // Busca as transações enviadas e recebidas.
-        List<Transaction> transactions = transactionRepository
-                .findAllBySourceAccountIdOrDestinationAccountIdOrderByCreatedAtDesc(
-                        accountId,
-                     accountId
-            );
-
-    // Converte as entidades para DTOs.
-        return transactions.stream()
+        return transactionRepository
+            .findAllBySourceAccountIdOrDestinationAccountIdOrderByCreatedAtDesc(
+                    accountId, accountId, pageable)
             .map(transaction ->
-                TransactionResponse.fromEntity(transaction, accountId))
-            .toList();
-    }
+                    TransactionResponse.fromEntity(transaction, accountId));
+}
 }
