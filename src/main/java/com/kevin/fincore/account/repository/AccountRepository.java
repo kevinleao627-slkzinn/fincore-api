@@ -23,4 +23,3 @@ public interface AccountRepository extends JpaRepository<Account, UUID> {
     Optional<Account> findByIdWithLock(@Param("id") UUID id);
 
 }
-
