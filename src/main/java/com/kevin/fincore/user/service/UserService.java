@@ -10,6 +10,7 @@ import com.kevin.fincore.common.exception.UserNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.dao.DataIntegrityViolationException;
 
 import java.util.Locale;
 import java.util.UUID;
@@ -28,18 +29,27 @@ public class UserService {
         this.passwordEncoder = passwordEncoder;
     }
 
-    @Transactional
+   @Transactional
     public UserResponse createUser(CreateUserRequest request) {
 
         String email = normalizeEmail(request.email());
 
+    // Verificação rápida: evita o INSERT no caso comum.
         validateEmailAvailability(email);
 
         User user = buildUser(request, email);
 
-        User savedUser = userRepository.save(user);
-
-        return UserResponse.fromEntity(savedUser);
+        try {
+        // saveAndFlush força o INSERT agora, dentro do try.
+        // Com save(), o INSERT só rodaria no commit e a exceção escaparia do catch.
+            User savedUser = userRepository.saveAndFlush(user);
+            return UserResponse.fromEntity(savedUser);
+        } catch (DataIntegrityViolationException e) {
+        // Outra requisição gravou o mesmo e-mail entre a verificação e o INSERT.
+            throw new EmailRegisteredException(
+                "Já existe um usuário cadastrado com este e-mail."
+        );
+    }
     }
     @Transactional(readOnly = true)
     public UserResponse getMyProfile(UUID userId) {

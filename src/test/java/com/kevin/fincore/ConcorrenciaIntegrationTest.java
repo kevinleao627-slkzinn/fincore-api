@@ -46,6 +46,15 @@ class ConcorrenciaIntegrationTest {
 
     // ---------- helpers ----------
 
+    private int registerStatus(String email) throws Exception {
+    return mockMvc.perform(post("/api/users")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content("""
+                            {"name":"Usuario Teste","email":"%s","password":"SenhaForte123"}
+                            """.formatted(email)))
+            .andReturn().getResponse().getStatus();
+}
+
     private String registerAndLogin() throws Exception {
         String email = "user-" + UUID.randomUUID() + "@teste.com";
 
@@ -137,6 +146,22 @@ class ConcorrenciaIntegrationTest {
     }
 
     // ---------- cenários ----------
+
+    @Test
+    void cadastrosSimultaneosComMesmoEmail_geramUmSucessoENoveConflitos() throws Exception {
+        String email = "duplicado-" + UUID.randomUUID() + "@teste.com";
+
+        List<Callable<Integer>> tasks = new ArrayList<>();
+        for (int i = 0; i < 10; i++) {
+            tasks.add(() -> registerStatus(email));
+    }
+
+        List<Integer> statuses = runInParallel(tasks);
+
+        assertThat(statuses.stream().filter(s -> s == 201).count()).isEqualTo(1);
+        assertThat(statuses.stream().filter(s -> s == 409).count()).isEqualTo(9);
+        assertThat(statuses).doesNotContain(500);
+}
 
     @Test
     void transferenciasSimultaneas_naoGastamMaisQueOSaldo() throws Exception {
