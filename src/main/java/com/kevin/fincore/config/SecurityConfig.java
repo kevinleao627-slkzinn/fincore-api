@@ -26,15 +26,21 @@ public class SecurityConfig {
 
         http
                 .csrf(csrf -> csrf.disable()) // Desativa a proteção CSRF (Cross-Site Request Forgery), pois a aplicação utiliza tokens JWT para autenticação, tornando a proteção CSRF desnecessária.
-
-                .sessionManagement(session ->
-                        session.sessionCreationPolicy(
-                                SessionCreationPolicy.STATELESS
+                        .sessionManagement(session ->
+                                session.sessionCreationPolicy(
+                                        SessionCreationPolicy.STATELESS
                         )
                 )
 
                 .authorizeHttpRequests(auth -> auth // Configura as regras de autorização para diferentes endpoints da aplicação, permitindo ou restringindo o acesso com base na autenticação do usuário.
 
+                        .requestMatchers(
+                                HttpMethod.GET,
+                                "/v3/api-docs/**",
+                                "/swagger-ui.html",
+                                "/swagger-ui/**"
+                        ).permitAll()
+                        
                         .requestMatchers( // Define os endpoints que podem ser acessados sem autenticação, permitindo que usuários não autenticados realizem ações específicas, como criar contas ou fazer login.
                                 HttpMethod.POST, 
                                 "/api/users",

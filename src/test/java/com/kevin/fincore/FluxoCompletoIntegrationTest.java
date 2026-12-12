@@ -195,4 +195,10 @@ class FluxoCompletoIntegrationTest {
                         .header("Authorization", "Bearer " + token))
                 .andExpect(status().isBadRequest());
     }
+    @Test
+        void documentacaoOpenApi_estaDisponivelSemToken() throws Exception {
+                mockMvc.perform(get("/v3/api-docs"))
+                        .andExpect(status().isOk())
+                        .andExpect(jsonPath("$.info.title").value("FinCore API"));
+}
 }
