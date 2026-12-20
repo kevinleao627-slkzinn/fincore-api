@@ -56,7 +56,7 @@ class FluxoCompletoIntegrationTest {
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
 
-               return JsonPath.read(body, "$.acessToken");
+               return JsonPath.read(body, "$.accessToken");
     }
 
     private String createAccount(String token) throws Exception {

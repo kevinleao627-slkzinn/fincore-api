@@ -73,8 +73,7 @@ class ConcorrenciaIntegrationTest {
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
 
-        // Se você já corrigiu para accessToken na API, troque aqui também.
-        return JsonPath.read(body, "$.acessToken");
+                return JsonPath.read(body, "$.accessToken");
     }
 
     private String createAccount(String token) throws Exception {
